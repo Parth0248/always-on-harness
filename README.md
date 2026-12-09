@@ -2,6 +2,8 @@
 
 Relay is a small, single-user personal agent that runs on a server. A browser message or a timer wakes a worker, the worker calls a coding SDK, and the result waits in an outbox. The console can close while the server continues to work.
 
+[Watch the walkthrough and demo on YouTube](https://youtu.be/0Q6HhOGz8ZM)
+
 [Download the walkthrough, browser replay, captions, and transcript](https://github.com/Parth0248/always-on-harness/releases/tag/v0.1.0)
 
 ## Run locally
