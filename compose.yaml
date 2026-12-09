@@ -1,0 +1,30 @@
+services:
+  relay:
+    build:
+      context: .
+      args:
+        INSTALL_CLAUDE: ${INSTALL_CLAUDE:-0}
+    ports:
+      - "127.0.0.1:${RELAY_PUBLISHED_PORT:-8765}:8765"
+    environment:
+      RELAY_RUNNER: ${RELAY_RUNNER:-demo}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+    volumes:
+      - relay-data:/var/lib/relay
+    tmpfs:
+      - /tmp:mode=1777
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+volumes:
+  relay-data:

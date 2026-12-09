@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay — Personal agent</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="shell mast-inner">
+    <a class="brand" href="/" aria-label="Relay home"><span class="brand-mark" aria-hidden="true">R</span> relay<span class="brand-description">PERSONAL AGENT</span></a>
+    <div class="top-controls">
+      <span class="status" id="connection"><i></i>Disconnected</span>
+      <button class="button quiet" id="lock" type="button" hidden>Lock console</button>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section id="signin" class="login">
+    <p class="eyebrow">OPERATOR ACCESS</p>
+    <h1>Open your console</h1>
+    <p>The access token is in your server’s data directory.</p>
+    <form id="auth-form">
+      <label for="token">Access token</label>
+      <input id="token" type="password" name="token" autocomplete="off" required maxlength="128">
+      <button class="button primary" type="submit">Connect</button>
+      <p id="auth-error" class="error" role="alert"></p>
+    </form>
+  </section>
+  <div id="console" hidden>
+    <section class="intro">
+      <div>
+        <p class="eyebrow" id="mode"></p>
+        <h1>Operations console<span>.</span></h1>
+        <p>Queue work, schedule a check-in, and review what Relay produces.</p>
+      </div>
+      <button id="refresh" class="button quiet" type="button">Refresh</button>
+    </section>
+    <nav id="tabs" aria-label="Console sections">
+      <button data-tab="overview" aria-current="page">Overview</button>
+      <button data-tab="inbox">Inbox <span id="nav-inbox"></span></button>
+      <button data-tab="timers">Timers <span id="nav-timers"></span></button>
+      <button data-tab="memory">Memory</button>
+      <button data-tab="approvals">Approvals <span id="nav-approvals"></span></button>
+      <button data-tab="outbox">Outbox</button>
+    </nav>
+    <p id="notice" role="status" hidden></p>
+    <section id="view-overview" class="overview">
+      <div class="main-column">
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">INBOX</p><h2>New request</h2></div><span class="symbol" aria-hidden="true">↘</span></div>
+          <form id="message-form">
+            <label for="prompt" class="sr-only">Request</label>
+            <textarea id="prompt" name="prompt" maxlength="8000" rows="3" placeholder="What should Relay work on?" required></textarea>
+            <div class="form-footer"><span>Added to the durable inbox.</span><button class="button primary" type="submit">Queue request <span aria-hidden="true">↗</span></button></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">OUTBOX</p><h2>Recent activity</h2></div><button class="button quiet" data-tab="outbox" type="button">View outbox</button></div>
+          <div id="recent-outbox" class="entries"></div>
+        </section>
+      </div>
+      <aside class="side-column" aria-label="Agent state">
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">TIMERS</p><h2>Next wake-ups</h2></div><button class="button quiet" data-tab="timers" type="button">Manage</button></div>
+          <div id="recent-timers" class="entries"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">PERMISSIONS</p><h2>Awaiting review</h2></div><button class="button quiet" data-tab="approvals" type="button">Review</button></div>
+          <div id="recent-approvals" class="entries"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">MEMORY</p><h2>Saved notes</h2></div><button class="button quiet" data-tab="memory" type="button">Edit notes</button></div>
+          <div id="recent-memory" class="entries"></div>
+        </section>
+      </aside>
+    </section>
+    <section id="view-inbox" hidden>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">REQUESTS AND TIMER EVENTS</p><h2>Inbox</h2></div><button class="button primary" data-tab="overview" type="button">New request</button></div><div id="inbox-list" class="entries"></div></section>
+    </section>
+    <section id="view-timers" class="split" hidden>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">SCHEDULER</p><h2>Set a timer</h2></div></div>
+        <form id="timer-form" class="stack">
+          <label>Timer name<input name="label" maxlength="64" required></label>
+          <label>Request<textarea name="prompt" rows="3" maxlength="8000" required></textarea></label>
+          <div class="form-grid">
+            <label>First run (seconds)<input name="delay" type="number" min="1" max="31536000" value="60" required></label>
+            <label>Repeat every (seconds)<input name="interval" type="number" min="10" max="31536000" placeholder="One-time"></label>
+          </div>
+          <button class="button primary" type="submit">Save timer</button>
+        </form>
+      </section>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">SCHEDULE</p><h2>Your timers</h2></div></div><div id="timer-list" class="entries"></div></section>
+    </section>
+    <section id="view-memory" class="split" hidden>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">AGENT CONTEXT</p><h2>Save a note</h2></div></div>
+        <form id="memory-form" class="stack">
+          <label>Key<input name="key" maxlength="48" placeholder="e.g. project" required></label>
+          <label>Note<textarea name="value" rows="4" maxlength="800" required></textarea></label>
+          <button class="button primary" type="submit">Save note</button>
+        </form>
+      </section>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">PERSISTENT CONTEXT</p><h2>Saved notes</h2></div></div><div id="memory-list" class="entries"></div></section>
+    </section>
+    <section id="view-approvals" hidden>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">PERMISSIONS</p><h2>Review export drafts</h2></div></div><div id="approval-list" class="entries"></div></section>
+    </section>
+    <section id="view-outbox" hidden>
+      <section class="panel"><div class="panel-heading"><div><p class="eyebrow">REPLIES AND RECEIPTS</p><h2>Outbox</h2></div></div><div id="outbox-list" class="entries"></div></section>
+    </section>
+    <footer><span>Relay</span><span id="footer-state">Requests, notes, and decisions persist in SQLite.</span></footer>
+  </div>
+</main>
+</body>
+</html>

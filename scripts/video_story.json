@@ -1,0 +1,235 @@
+[
+  {
+    "title": "Why Relay exists",
+    "type": "title",
+    "headline": [
+      "An always-on",
+      "personal agent"
+    ],
+    "caption": "A small server harness around a coding SDK",
+    "notes": [
+      "Inbox, timers, memory, permissions, and outbox"
+    ],
+    "lines": [
+      "Relay is a small personal agent that lives on a server.",
+      "You can give it a request and leave the browser. The server keeps the request, runs it, and saves a reply for later.",
+      "In this walkthrough, we will follow a real project check-in through a restart, review a proposed file, and swap in the Claude Agent SDK."
+    ]
+  },
+  {
+    "title": "The five pieces",
+    "type": "flow",
+    "headline": [
+      "Five pieces. One database."
+    ],
+    "lines": [
+      "A browser request and a timer both enter the same durable inbox.",
+      "A worker claims one event and gives the runner its request plus the latest saved notes.",
+      "The runner returns a structured plan. The harness writes the reply to the outbox and creates an approval record when the plan includes an export.",
+      "SQLite holds the queue, schedule, notes, approvals, and receipts, so the server can close and reopen the same state."
+    ]
+  },
+  {
+    "title": "Watch the browser run",
+    "type": "motion",
+    "headline": [
+      "Watch one run end to end"
+    ],
+    "notes": [
+      "Save notes",
+      "Queue a request",
+      "Restart through a timer",
+      "Approve one draft",
+      "Deny the next"
+    ],
+    "lines": [
+      "This is the recorded browser test, using fresh data and the deterministic demo runner.",
+      "It saves two notes, queues a project brief, and starts a timer. The server stops and comes back while the browser stays open.",
+      "The timer reply appears, the first handoff is approved and downloaded, and the second draft is denied. Next, we will slow down each step."
+    ]
+  },
+  {
+    "title": "Inbox and the worker",
+    "type": "screen",
+    "file": "04-inbox.png",
+    "headline": [
+      "Every request gets an event"
+    ],
+    "notes": [
+      "1 request",
+      "1 event ID",
+      "1 completed attempt"
+    ],
+    "lines": [
+      "The inbox shows an event ID, its source, the runner name, and the attempt count.",
+      "When the browser submits a request, the server commits the inbox row before it acknowledges the request.",
+      "The worker claims that row with a lease. A lease is an expiration time attached to this attempt. If the worker dies, a later attempt can claim the row when the lease expires.",
+      "Only the current, unexpired attempt can commit a reply."
+    ]
+  },
+  {
+    "title": "Memory survives between runs",
+    "type": "screen",
+    "file": "02-memory.png",
+    "headline": [
+      "Inspect and edit the agent’s working notes"
+    ],
+    "notes": [
+      "project",
+      "Northstar release",
+      "next step",
+      "Run cache regression tests"
+    ],
+    "lines": [
+      "In Memory, I save the project name Northstar release and a next step about cache regression tests.",
+      "These are plain key and value records. The operator can change or delete them in the console.",
+      "Each turn receives its own snapshot of the twelve most recently updated notes. That keeps the context small and lets you see what the runner was given.",
+      "With Claude enabled, the request and those notes go to the provider."
+    ]
+  },
+  {
+    "title": "A timer creates an inbox event",
+    "type": "screen",
+    "file": "05-timer.png",
+    "headline": [
+      "Schedule the same request for later"
+    ],
+    "notes": [
+      "10 seconds",
+      "One-time check-in",
+      "Browser can close"
+    ],
+    "lines": [
+      "I schedule the request Summarize my project for ten seconds in the future.",
+      "The timer stores its next run as a timestamp. Once due, the scheduler inserts an inbox event and advances or disables the timer in the same transaction.",
+      "A repeating timer keeps its original cadence, and Relay creates one catch-up event for missed repeats.",
+      "The worker handles a timer event the same way it handles a browser request."
+    ]
+  },
+  {
+    "title": "Restart and catch up",
+    "type": "screen",
+    "file": "07-timer-reply.png",
+    "headline": [
+      "The scheduled reply survives a restart"
+    ],
+    "notes": [
+      "Same database",
+      "Timer source",
+      "Saved notes"
+    ],
+    "lines": [
+      "The recording stops the process after the timer is saved and starts a fresh process on the same port and database.",
+      "The browser reconnects. The outbox shows a scheduled check-in with the Northstar project and its saved next step.",
+      "The timer reply and the earlier manual reply are both visible. That is the durability test.",
+      "An interrupted model attempt can call the provider again. The lease check prevents an expired attempt from committing a duplicate reply."
+    ]
+  },
+  {
+    "title": "Inspect a draft before approval",
+    "type": "screen",
+    "file": "08-pending.png",
+    "headline": [
+      "The runner proposes. The owner decides."
+    ],
+    "notes": [
+      "Pending export",
+      "Exact filename",
+      "Exact Markdown"
+    ],
+    "lines": [
+      "Now I ask for a handoff for the cache cleanup.",
+      "The plan includes an export proposal. The approval screen shows the immutable filename and full Markdown body, including the notes used to prepare it.",
+      "The demo checks the download endpoint at this point. It returns unavailable.",
+      "The runner has no shell or workspace file tools in this implementation. Its plan can request the defined Markdown export, which is released through the owner’s decision."
+    ]
+  },
+  {
+    "title": "Approve or deny",
+    "type": "screen",
+    "file": "09-approved.png",
+    "headline": [
+      "Approval releases the reviewed bytes"
+    ],
+    "notes": [
+      "Approve → download",
+      "Deny → no download",
+      "Retry → same outcome"
+    ],
+    "lines": [
+      "Approving the handoff writes an artifact and a receipt in one transaction.",
+      "The browser saves the Markdown. The automated test compares its bytes with the expected draft.",
+      "Then I ask for another handoff, this time for a metrics experiment, and deny it. The denied draft stays in the review history with no download.",
+      "Repeating the same decision returns the existing decision. A later conflicting decision gets rejected."
+    ]
+  },
+  {
+    "title": "Read the outbox",
+    "type": "screen",
+    "file": "11-outbox.png",
+    "headline": [
+      "Replies and receipts are durable"
+    ],
+    "notes": [
+      "Runner replies",
+      "Review notices",
+      "Decision receipts"
+    ],
+    "lines": [
+      "The outbox groups replies, approval notices, and decision receipts into one activity list.",
+      "Each entry refers to an inbox event. You can trace a timer reply to its scheduled run, and a download to the approval that released it.",
+      "The console reads the latest entries from SQLite. Refreshing the browser keeps the same history.",
+      "The approval receipt also provides a download button for the artifact."
+    ]
+  },
+  {
+    "title": "Swap in the Claude Agent SDK",
+    "type": "screen",
+    "file": "13-claude.png",
+    "headline": [
+      "Same harness. A live Claude reply."
+    ],
+    "notes": [
+      "Claude Agent SDK",
+      "Structured plan",
+      "Tools disabled"
+    ],
+    "lines": [
+      "The earlier steps ran with the deterministic demo adapter. This screen shows a separate run through the real Claude Agent SDK.",
+      "I submit a small Python question through the same inbox. Claude returns five, and the worker commits the structured reply to the same outbox.",
+      "The adapter receives the event and a memory snapshot. It returns a reply and an optional export.",
+      "An additional coding SDK can be wired in by implementing that interface and registering the adapter."
+    ]
+  },
+  {
+    "title": "Run it on a server",
+    "type": "setup",
+    "headline": [
+      "Run locally or on a small server"
+    ],
+    "lines": [
+      "For a local trial, run Python module harness and open the console on port eighty-seven sixty-five. Read the token from the state directory.",
+      "For a server, start Docker Compose. Its named volume stores the SQLite database and token, and its restart policy brings the service back after a host reboot when Docker starts.",
+      "The port is published on loopback. Use an SSH tunnel for remote access.",
+      "The repository includes the adapter, browser demo, tests, and deployment commands."
+    ]
+  },
+  {
+    "title": "Reproduce the demo",
+    "type": "end",
+    "headline": [
+      "Run the demo yourself"
+    ],
+    "caption": "Source · Browser replay · Captions · Transcript",
+    "notes": [
+      "python -m harness",
+      "python scripts/demo.py",
+      "python -m unittest discover -s tests -v"
+    ],
+    "lines": [
+      "The replay runs in a real browser with a fresh database. It exercises the request, memory, timer restart, approval, download, and denial.",
+      "The release includes this walkthrough, an uninterrupted browser recording, the captions, and the timestamped transcript.",
+      "The architecture is inspired by NeuralAgent and Anthropic’s guide to always-on agents. The repository links to both references."
+    ]
+  }
+]
